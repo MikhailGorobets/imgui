@@ -4113,7 +4113,19 @@ namespace ImStb
 {
 static int     STB_TEXTEDIT_STRINGLEN(const ImGuiInputTextState* obj)                             { return obj->TextLen; }
 static char    STB_TEXTEDIT_GETCHAR(const ImGuiInputTextState* obj, int idx)                      { IM_ASSERT(idx >= 0 && idx <= obj->TextLen); return obj->TextSrc[idx]; }
-static float   STB_TEXTEDIT_GETWIDTH(ImGuiInputTextState* obj, int line_start_idx, int char_idx)  { unsigned int c; ImTextCharFromUtf8(&c, obj->TextSrc + line_start_idx + char_idx, obj->TextSrc + obj->TextLen); if ((ImWchar)c == '\n') return IMSTB_TEXTEDIT_GETWIDTH_NEWLINE; ImGuiContext& g = *obj->Ctx; return g.FontBaked->GetCharAdvance((ImWchar)c) * g.FontBakedScale; }
+static float   STB_TEXTEDIT_GETWIDTH(ImGuiInputTextState* obj, int line_start_idx, int char_idx)
+{
+    const char* line_start = obj->TextSrc + line_start_idx;
+    const char* text = line_start + char_idx;
+    unsigned int c, prev_c = 0;
+    ImTextCharFromUtf8(&c, text, obj->TextSrc + obj->TextLen);
+    if ((ImWchar)c == '\n')
+        return IMSTB_TEXTEDIT_GETWIDTH_NEWLINE;
+    if (char_idx > 0)
+        ImTextCharFromUtf8(&prev_c, ImTextFindPreviousUtf8Codepoint(line_start, text), text);
+    ImGuiContext& g = *obj->Ctx;
+    return g.FontBaked->GetCharAdvance((ImWchar)c) * g.FontBakedScale + g.Font->GetKerning((ImWchar)prev_c, (ImWchar)c, g.FontSize);
+}
 static char    STB_TEXTEDIT_NEWLINE = '\n';
 static void    STB_TEXTEDIT_LAYOUTROW(StbTexteditRow* r, ImGuiInputTextState* obj, int line_start_idx)
 {

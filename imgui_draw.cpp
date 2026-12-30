@@ -7108,6 +7108,7 @@ const char* ImFontCalcWordWrapPositionEx(ImFont* font, float size, const char* t
     //const char* span_begin = s;
     const char* span_end = s;
     float span_width = 0.0f;
+    ImWchar prev_c = 0;
 
     while (s < text_end)
     {
@@ -7133,6 +7134,8 @@ const char* ImFontCalcWordWrapPositionEx(ImFont* font, float size, const char* t
         float char_width = (c < (unsigned int)baked->IndexAdvanceX.Size) ? baked->IndexAdvanceX.Data[c] : -1.0f;
         if (char_width < 0.0f)
             char_width = BuildLoadGlyphGetAdvanceOrFallback(baked, c);
+        char_width += font->GetKerning(prev_c, (ImWchar)c, baked->Size);
+        prev_c = (ImWchar)c;
 
         // Classify current character
         int curr_type;
@@ -7212,6 +7215,7 @@ ImVec2 ImFontCalcTextSizeEx(ImFont* font, float size, float max_width, float wra
 
     ImVec2 text_size = ImVec2(0, 0);
     float line_width = 0.0f;
+    ImWchar prev_c = 0;
 
     const bool word_wrap_enabled = (wrap_width > 0.0f);
     const char* word_wrap_eol = NULL;
@@ -7232,6 +7236,7 @@ ImVec2 ImFontCalcTextSizeEx(ImFont* font, float size, float max_width, float wra
                     text_size.x = line_width;
                 text_size.y += line_height;
                 line_width = 0.0f;
+                prev_c = 0;
                 s = ImTextCalcWordWrapNextLineStart(s, text_end, flags); // Wrapping skips upcoming blanks
                 if (flags & ImDrawTextFlags_StopOnNewLine)
                     break;
@@ -7253,6 +7258,7 @@ ImVec2 ImFontCalcTextSizeEx(ImFont* font, float size, float max_width, float wra
             text_size.x = ImMax(text_size.x, line_width);
             text_size.y += line_height;
             line_width = 0.0f;
+            prev_c = 0;
             if (flags & ImDrawTextFlags_StopOnNewLine)
                 break;
             continue;
@@ -7265,6 +7271,8 @@ ImVec2 ImFontCalcTextSizeEx(ImFont* font, float size, float max_width, float wra
         if (char_width < 0.0f)
             char_width = BuildLoadGlyphGetAdvanceOrFallback(baked, c);
         char_width *= scale;
+        char_width += font->GetKerning(prev_c, (ImWchar)c, size);
+        prev_c = (ImWchar)c;
 
         if (line_width + char_width >= max_width)
         {
@@ -7417,6 +7425,7 @@ begin:
 
     const ImU32 col_untinted = col | ~IM_COL32_A_MASK;
     const char* word_wrap_eol = NULL;
+    ImWchar prev_c = 0;
 
     while (s < text_end)
     {
@@ -7430,6 +7439,7 @@ begin:
             {
                 x = origin_x;
                 y += line_height;
+                prev_c = 0;
                 if (y > clip_rect.w)
                     break; // break out of main loop
                 word_wrap_eol = NULL;
@@ -7451,6 +7461,7 @@ begin:
             {
                 x = origin_x;
                 y += line_height;
+                prev_c = 0;
                 if (y > clip_rect.w)
                     break; // break out of main loop
                 continue;
@@ -7462,6 +7473,9 @@ begin:
         const ImFontGlyph* glyph = baked->FindGlyph((ImWchar)c);
         //if (glyph == NULL)
         //    continue;
+
+        x += GetKerning(prev_c, (ImWchar)c, size);
+        prev_c = (ImWchar)c;
 
         float char_width = glyph->AdvanceX * scale;
         if (glyph->Visible)
